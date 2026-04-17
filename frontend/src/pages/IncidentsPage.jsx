@@ -82,6 +82,13 @@ export default function IncidentsPage() {
           : null,
         occurredAt: form.occurredAt || null,
       };
+      if (payload.status === "RESOLVED") {
+        const costVal = Number(payload.repairCost);
+        if (isNaN(costVal) || costVal <= 0) {
+          throw new Error("Vui lòng nhập chi phí sửa chữa hợp lệ (lớn hơn 0 VNĐ)!");
+        }
+        payload.repairCost = costVal;
+      }
       if (editing) await incidentsApi.update(editing.id, payload);
       else await incidentsApi.create(payload);
       setOpen(false);
@@ -114,15 +121,24 @@ export default function IncidentsPage() {
     if (note === null) return; // Hủy thao tác nếu bấm Cancel
 
     // Yêu cầu nhập thêm chi phí để cập nhật lên Dashboard
-    const costInput = prompt("Chi phí sửa chữa (VNĐ):", "0");
-    const cost = costInput ? Number(costInput) : 0;
+    let cost = 0;
+    while (true) {
+      const costInput = prompt("Chi phí sửa chữa (VNĐ):", "0");
+      if (costInput === null) return; // Hủy thao tác
+      cost = Number(costInput);
+      if (isNaN(cost) || cost <= 0) {
+        alert("Vui lòng nhập chi phí sửa chữa hợp lệ (lớn hơn 0 VNĐ)!");
+      } else {
+        break;
+      }
+    }
 
     try {
       await incidentsApi.resolve(row.id, note, cost);
       await loadData();
     } catch (err) {
       setError(
-        err?.response?.data?.message || err?.message || "Không thể hoàn thành sự cố."
+        err?.response?.data?.message || err?.message || "Không thể xử lý sự cố.",
       );
     }
   };
@@ -281,6 +297,16 @@ export default function IncidentsPage() {
             <option value="IN_PROGRESS">IN_PROGRESS</option>
             <option value="RESOLVED">RESOLVED</option>
           </select>
+          
+          {form.status === "RESOLVED" && (
+            <input
+              type="number"
+              placeholder="Chi phí sửa chữa (VNĐ)"
+              value={form.repairCost || ""}
+              onChange={(e) => setForm({ ...form, repairCost: e.target.value })}
+              required
+            />
+          )}
 
           <textarea
             className="col-span-2"

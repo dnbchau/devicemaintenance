@@ -64,7 +64,6 @@ export default function DashboardAdmin() {
           </p>
         </div>
       </div>
-
       {/* Grid 1: Thiết bị & Sự cố */}
       <div className="stats-grid">
         <StatCard
